@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Per la mia Gran Maestra</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            background-color: #fdfbf7; /* Colore morbido e caldo */
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { color: #d35400; }
+        
+        /* Stile Scacchiera */
+        .board-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(8, 40px);
+            border: 4px solid #4a3b32;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .square {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .white { background-color: #f0d9b5; }
+        .black { background-color: #b58863; }
+        .selected { background-color: #7fa650 !important; } /* Colore quando selezioni il pezzo */
+
+        /* Elementi Nascosti all'inizio */
+        #success-section, #photo-section {
+            display: none;
+            animation: fadeIn 1s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Stile Bottone Regina e Foto */
+        #queen-btn {
+            font-size: 60px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #d35400;
+            transition: transform 0.2s;
+        }
+        #queen-btn:hover { transform: scale(1.2); }
+        
+        .photo {
+            max-width: 100%;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            margin-top: 20px;
+            max-height: 500px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-section">
+        <h1>Trova lo Scacco Matto!</h1>
+        <p>Tocca la Torre Bianca e muovila nella casella giusta per vincere.</p>
+        <div class="board-container">
+            <div class="board" id="board"></div>
+        </div>
+    </div>
+
+    <div id="success-section">
+        <h2>Sei un gran maestro di scacchi, meriti un premio! 🏆</h2>
+        <p>Clicca sulla Regina per il tuo premio:</p>
+        <button id="queen-btn" onclick="showPhoto()">♕</button>
+    </div>
+
+    <div id="photo-section">
+        <img src="foto.jpg" alt="Noi due" class="photo">
+    </div>
+
+    <audio id="party-music" src="https://actions.google.com/sounds/v1/crowds/crowd_cheer.ogg"></audio>
+
+    <script>
+        const boardElement = document.getElementById('board');
+        let html = '';
+        
+        // Creazione scacchiera 8x8
+        for(let r=0; r<8; r++) {
+            for(let c=0; c<8; c++) {
+                let colorClass = (r + c) % 2 === 0 ? 'white' : 'black';
+                let id = `sq-${r}-${c}`;
+                let piece = '';
+                
+                // Posizionamento pezzi (Matto del corridoio)
+                if(r===0 && c===6) piece = '♚'; // Re Nero g8
+                if(r===1 && (c===5||c===6||c===7)) piece = '♟'; // Pedoni Neri a difesa
+                if(r===7 && c===4) piece = '♖'; // Torre Bianca e1 (da muovere)
+
+                html += `<div class="square ${colorClass}" id="${id}" onclick="makeMove(${r},${c})">${piece}</div>`;
+            }
+        }
+        boardElement.innerHTML = html;
+
+        let rookSelected = false;
+
+        function makeMove(r, c) {
+            const startSquare = document.getElementById('sq-7-4'); // Posizione iniziale Torre
+            const targetSquare = document.getElementById('sq-0-4'); // Casella vincente (e8)
+
+            // Se clicca la Torre Bianca
+            if (r === 7 && c === 4) {
+                rookSelected = true;
+                startSquare.classList.add('selected');
+            } 
+            // Se la Torre è selezionata e clicca la casella vincente
+            else if (rookSelected && r === 0 && c === 4) {
+                // Esegui la mossa
+                targetSquare.innerHTML = '♖';
+                startSquare.innerHTML = '';
+                startSquare.classList.remove('selected');
+                
+                // Trigger Vittoria
+                triggerWin();
+            } 
+            // Se clicca altrove, deseleziona
+            else {
+                rookSelected = false;
+                startSquare.classList.remove('selected');
+            }
+        }
+
+        function triggerWin() {
+            document.getElementById('game-section').style.display = 'none';
+            document.getElementById('success-section').style.display = 'block';
+            
+            // Fai partire la musica
+            const audio = document.getElementById('party-music');
+            audio.volume = 0.5;
+            audio.play().catch(e => console.log("Autoplay audio bloccato dal browser finché l'utente non interagisce, ma qui ha appena cliccato quindi dovrebbe funzionare!"));
+        }
+
+        function showPhoto() {
+            document.getElementById('success-section').style.display = 'none';
+            document.getElementById('photo-section').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
