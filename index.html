@@ -8,40 +8,43 @@
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             text-align: center;
-            background-color: #fdfbf7; /* Colore morbido e caldo */
+            background-color: #fdfbf7;
             color: #333;
             margin: 0;
             padding: 20px;
         }
-        h1 { color: #d35400; }
+        h1 { color: #d35400; margin-bottom: 5px; }
+        .subtitle { margin-top: 0; color: #555; font-style: italic; }
         
         /* Stile Scacchiera */
         .board-container {
             display: flex;
             justify-content: center;
+            margin-top: 20px;
             margin-bottom: 20px;
         }
         .board {
             display: grid;
-            grid-template-columns: repeat(8, 40px);
+            grid-template-columns: repeat(8, 45px);
+            grid-template-rows: repeat(8, 45px);
             border: 4px solid #4a3b32;
             box-shadow: 0 4px 10px rgba(0,0,0,0.2);
         }
         .square {
-            width: 40px;
-            height: 40px;
+            width: 45px;
+            height: 45px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 28px;
+            font-size: 32px;
             cursor: pointer;
             user-select: none;
         }
-        .white { background-color: #f0d9b5; }
-        .black { background-color: #b58863; }
-        .selected { background-color: #7fa650 !important; } /* Colore quando selezioni il pezzo */
+        .white-sq { background-color: #f0d9b5; }
+        .black-sq { background-color: #b58863; }
+        .selected { background-color: #7fa650 !important; } 
 
-        /* Elementi Nascosti all'inizio */
+        /* Elementi Nascosti */
         #success-section, #photo-section {
             display: none;
             animation: fadeIn 1s ease-in;
@@ -52,7 +55,7 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* Stile Bottone Regina e Foto */
+        /* Bottone e Foto */
         #queen-btn {
             font-size: 60px;
             background: none;
@@ -71,21 +74,29 @@
             margin-top: 20px;
             max-height: 500px;
         }
+        
+        #instruction {
+            font-weight: bold;
+            color: #d35400;
+            height: 24px;
+        }
     </style>
 </head>
 <body>
 
     <div id="game-section">
-        <h1>Trova lo Scacco Matto!</h1>
-        <p>Tocca la Torre Bianca e muovila nella casella giusta per vincere.</p>
+        <h1>Wijk aan Zee, 1999</h1>
+        <p class="subtitle">Dimostra di essere all'altezza di Kasparov per sbloccare il tuo premio.</p>
+        <p id="instruction">Tocca a te: trova la mossa 24 del Bianco!</p>
+        
         <div class="board-container">
             <div class="board" id="board"></div>
         </div>
     </div>
 
     <div id="success-section">
-        <h2>Sei un gran maestro di scacchi, meriti un premio! 🏆</h2>
-        <p>Clicca sulla Regina per il tuo premio:</p>
+        <h2>Sei una vera Gran Maestra! 🏆</h2>
+        <p>Hai replicato l'Immortale. Clicca sulla Regina per il tuo premio:</p>
         <button id="queen-btn" onclick="showPhoto()">♕</button>
     </div>
 
@@ -97,67 +108,122 @@
 
     <script>
         const boardElement = document.getElementById('board');
-        let html = '';
-        
-        // Creazione scacchiera 8x8
-        for(let r=0; r<8; r++) {
-            for(let c=0; c<8; c++) {
-                let colorClass = (r + c) % 2 === 0 ? 'white' : 'black';
-                let id = `sq-${r}-${c}`;
-                let piece = '';
-                
-                // Posizionamento pezzi (Matto del corridoio)
-                if(r===0 && c===6) piece = '♚'; // Re Nero g8
-                if(r===1 && (c===5||c===6||c===7)) piece = '♟'; // Pedoni Neri a difesa
-                if(r===7 && c===4) piece = '♖'; // Torre Bianca e1 (da muovere)
+        let currentStep = 0;
+        let selectedSquare = null;
 
-                html += `<div class="square ${colorClass}" id="${id}" onclick="makeMove(${r},${c})">${piece}</div>`;
+        // Inizializzazione della scacchiera con i pezzi chiave (Mossa 24)
+        const boardState = Array(8).fill(null).map(() => Array(8).fill(''));
+        
+        // Pezzi Bianchi
+        boardState[7][3] = '♖'; // Torre d1
+        boardState[7][4] = '♖'; // Torre e1
+        boardState[5][3] = '♕'; // Regina d3
+        boardState[3][0] = '♘'; // Cavallo a5
+        boardState[5][1] = '♙'; // Pedone b3
+        boardState[7][6] = '♔'; // Re g1
+        
+        // Pezzi Neri
+        boardState[0][1] = '♚'; // Re b8
+        boardState[3][2] = '♟'; // Pedone c5
+        boardState[4][3] = '♞'; // Cavallo d4
+
+        function renderBoard() {
+            let html = '';
+            for(let r=0; r<8; r++) {
+                for(let c=0; c<8; c++) {
+                    let colorClass = (r + c) % 2 === 0 ? 'white-sq' : 'black-sq';
+                    let isSelected = (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) ? 'selected' : '';
+                    let piece = boardState[r][c];
+                    
+                    html += `<div class="square ${colorClass} ${isSelected}" onclick="handleClick(${r},${c})">${piece}</div>`;
+                }
+            }
+            boardElement.innerHTML = html;
+        }
+
+        function handleClick(r, c) {
+            if (!selectedSquare) {
+                // Seleziona solo se è un pezzo bianco
+                if (['♖', '♕', '♘', '♙', '♔'].includes(boardState[r][c])) {
+                    selectedSquare = {r, c};
+                    renderBoard();
+                }
+            } else {
+                let fr = selectedSquare.r;
+                let fc = selectedSquare.c;
+                checkMove(fr, fc, r, c);
+                selectedSquare = null;
+                renderBoard();
             }
         }
-        boardElement.innerHTML = html;
 
-        let rookSelected = false;
+        function checkMove(fr, fc, tr, tc) {
+            const instr = document.getElementById('instruction');
 
-        function makeMove(r, c) {
-            const startSquare = document.getElementById('sq-7-4'); // Posizione iniziale Torre
-            const targetSquare = document.getElementById('sq-0-4'); // Casella vincente (e8)
-
-            // Se clicca la Torre Bianca
-            if (r === 7 && c === 4) {
-                rookSelected = true;
-                startSquare.classList.add('selected');
+            // Mossa 1: 24. Txd4 (Torre d1 in d4)
+            if (currentStep === 0 && fr===7 && fc===3 && tr===4 && tc===3) {
+                movePiece(fr, fc, tr, tc);
+                instr.innerText = "Il Nero risponde: 24... cxd4. Trova la 25ª!";
+                setTimeout(() => {
+                    boardState[4][3] = '♟'; // Il pedone nero mangia
+                    boardState[3][2] = '';
+                    currentStep++;
+                    renderBoard();
+                }, 800);
             } 
-            // Se la Torre è selezionata e clicca la casella vincente
-            else if (rookSelected && r === 0 && c === 4) {
-                // Esegui la mossa
-                targetSquare.innerHTML = '♖';
-                startSquare.innerHTML = '';
-                startSquare.classList.remove('selected');
-                
-                // Trigger Vittoria
-                triggerWin();
-            } 
-            // Se clicca altrove, deseleziona
-            else {
-                rookSelected = false;
-                startSquare.classList.remove('selected');
+            // Mossa 2: 25. Te7+ (Torre e1 in e7)
+            else if (currentStep === 1 && fr===7 && fc===4 && tr===1 && tc===4) {
+                movePiece(fr, fc, tr, tc);
+                instr.innerText = "Il Nero fugge: 25... Rb6. Manca poco, trova la 26ª!";
+                setTimeout(() => {
+                    boardState[2][1] = '♚'; // Il Re nero si sposta in b6
+                    boardState[0][1] = '';
+                    currentStep++;
+                    renderBoard();
+                }, 800);
             }
+            // Mossa 3: 26. Dxd4+ (Regina d3 in d4)
+            else if (currentStep === 2 && fr===5 && fc===3 && tr===4 && tc===3) {
+                movePiece(fr, fc, tr, tc);
+                instr.innerText = "Il Re è disperato: 26... Rxa5. Il colpo di grazia?";
+                setTimeout(() => {
+                    boardState[3][0] = '♚'; // Il Re nero mangia il cavallo in a5
+                    boardState[2][1] = '';
+                    currentStep++;
+                    renderBoard();
+                }, 800);
+            }
+            // Mossa 4: 27. b4+ (Pedone b3 in b4)
+            else if (currentStep === 3 && fr===5 && fc===1 && tr===4 && tc===1) {
+                movePiece(fr, fc, tr, tc);
+                instr.innerText = "Scacco! Hai replicato la magia.";
+                currentStep++;
+                renderBoard();
+                setTimeout(triggerWin, 1000);
+            }
+        }
+
+        function movePiece(fr, fc, tr, tc) {
+            boardState[tr][tc] = boardState[fr][fc];
+            boardState[fr][fc] = '';
         }
 
         function triggerWin() {
             document.getElementById('game-section').style.display = 'none';
             document.getElementById('success-section').style.display = 'block';
             
-            // Fai partire la musica
             const audio = document.getElementById('party-music');
             audio.volume = 0.5;
-            audio.play().catch(e => console.log("Autoplay audio bloccato dal browser finché l'utente non interagisce, ma qui ha appena cliccato quindi dovrebbe funzionare!"));
+            audio.play().catch(e => console.log("Autoplay in attesa."));
         }
 
         function showPhoto() {
             document.getElementById('success-section').style.display = 'none';
             document.getElementById('photo-section').style.display = 'block';
         }
+
+        // Avvia la scacchiera iniziale
+        renderBoard();
     </script>
 </body>
 </html>
