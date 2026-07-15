@@ -8,86 +8,91 @@
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             text-align: center;
-            background-color: #fdfbf7;
-            color: #333;
+            background-color: #f5f0e6;
+            color: #2c3e50;
             margin: 0;
             padding: 20px;
         }
-        h1 { color: #d35400; margin-bottom: 5px; }
-        .subtitle { margin-top: 0; color: #555; font-style: italic; }
+        h1 { color: #8e44ad; margin-bottom: 5px; font-size: 2.2em; }
+        .subtitle { margin-top: 0; color: #555; font-style: italic; margin-bottom: 25px; }
         
-        /* Stile Scacchiera */
+        /* Stile Scacchiera Premium */
         .board-container {
             display: flex;
             justify-content: center;
-            margin-top: 20px;
-            margin-bottom: 20px;
+            margin: 0 auto 20px;
+            width: 100%;
+            max-width: 500px; /* Scacchiera molto più grande */
         }
         .board {
             display: grid;
-            grid-template-columns: repeat(8, 45px);
-            grid-template-rows: repeat(8, 45px);
-            border: 4px solid #4a3b32;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            grid-template-columns: repeat(8, 1fr);
+            width: 100%;
+            border: 8px solid #302621;
+            border-radius: 4px;
+            box-shadow: 0 12px 25px rgba(0,0,0,0.3);
+            background-color: #f0d9b5; /* Fallback colore */
         }
         .square {
-            width: 45px;
-            height: 45px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 32px;
+            aspect-ratio: 1; /* Mantiene i quadrati perfetti */
             cursor: pointer;
-            user-select: none;
+            background-size: 85%;
+            background-repeat: no-repeat;
+            background-position: center;
+            transition: background-color 0.1s;
         }
         .white-sq { background-color: #f0d9b5; }
         .black-sq { background-color: #b58863; }
-        .selected { background-color: #7fa650 !important; } 
+        .selected { background-color: #829769 !important; box-shadow: inset 0 0 15px rgba(0,0,0,0.2); } 
 
-        /* Elementi Nascosti */
+        #instruction {
+            font-weight: bold;
+            color: #d35400;
+            font-size: 1.2em;
+            height: 30px;
+            margin-bottom: 10px;
+        }
+
+        /* Sezioni a comparsa */
         #success-section, #photo-section {
             display: none;
-            animation: fadeIn 1s ease-in;
+            animation: fadeIn 1.2s ease-in-out;
         }
 
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
         }
 
         /* Bottone e Foto */
         #queen-btn {
-            font-size: 60px;
+            font-size: 65px;
             background: none;
             border: none;
             cursor: pointer;
-            color: #d35400;
-            transition: transform 0.2s;
+            color: #8e44ad;
+            transition: transform 0.3s;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.2);
         }
         #queen-btn:hover { transform: scale(1.2); }
         
         .photo {
             max-width: 100%;
             height: auto;
-            border-radius: 15px;
-            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            border-radius: 12px;
+            border: 5px solid #fff;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
             margin-top: 20px;
             max-height: 500px;
-        }
-        
-        #instruction {
-            font-weight: bold;
-            color: #d35400;
-            height: 24px;
         }
     </style>
 </head>
 <body>
 
     <div id="game-section">
-        <h1>Wijk aan Zee, 1999</h1>
-        <p class="subtitle">Dimostra di essere all'altezza di Kasparov per sbloccare il tuo premio.</p>
-        <p id="instruction">Tocca a te: trova la mossa 24 del Bianco!</p>
+        <h1>Kasparov - Topalov</h1>
+        <p class="subtitle">Wijk aan Zee, 1999 (Mossa 24). La caccia sta per iniziare.</p>
+        <p id="instruction">Il tuo turno: trova la mossa 24 del Bianco!</p>
         
         <div class="board-container">
             <div class="board" id="board"></div>
@@ -96,7 +101,8 @@
 
     <div id="success-section">
         <h2>Sei una vera Gran Maestra! 🏆</h2>
-        <p>Hai replicato l'Immortale. Clicca sulla Regina per il tuo premio:</p>
+        <p>Hai sbloccato la caccia al Re dell'Immortale.</p>
+        <p>Clicca sulla Regina per il tuo premio meritato:</p>
         <button id="queen-btn" onclick="showPhoto()">♕</button>
     </div>
 
@@ -110,22 +116,40 @@
         const boardElement = document.getElementById('board');
         let currentStep = 0;
         let selectedSquare = null;
+        let isWaiting = false;
 
-        // Inizializzazione della scacchiera con i pezzi chiave (Mossa 24)
+        // Immagini Ufficiali Wikimedia in altissima qualità (SVG)
+        const pieceImages = {
+            'wK': 'https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg',
+            'wQ': 'https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg',
+            'wR': 'https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg',
+            'wB': 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg',
+            'wN': 'https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg',
+            'wP': 'https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg',
+            'bK': 'https://upload.wikimedia.org/wikipedia/commons/f/f0/Chess_kdt45.svg',
+            'bQ': 'https://upload.wikimedia.org/wikipedia/commons/4/47/Chess_qdt45.svg',
+            'bR': 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Chess_rdt45.svg',
+            'bB': 'https://upload.wikimedia.org/wikipedia/commons/9/98/Chess_bdt45.svg',
+            'bN': 'https://upload.wikimedia.org/wikipedia/commons/e/ef/Chess_ndt45.svg',
+            'bP': 'https://upload.wikimedia.org/wikipedia/commons/c/c3/Chess_pdt45.svg'
+        };
+
+        // Posizione Storica Reale: Prima di 24. Rxd4!!
         const boardState = Array(8).fill(null).map(() => Array(8).fill(''));
         
-        // Pezzi Bianchi
-        boardState[7][3] = '♖'; // Torre d1
-        boardState[7][4] = '♖'; // Torre e1
-        boardState[5][3] = '♕'; // Regina d3
-        boardState[3][0] = '♘'; // Cavallo a5
-        boardState[5][1] = '♙'; // Pedone b3
-        boardState[7][6] = '♔'; // Re g1
-        
-        // Pezzi Neri
-        boardState[0][1] = '♚'; // Re b8
-        boardState[3][2] = '♟'; // Pedone c5
-        boardState[4][3] = '♞'; // Cavallo d4
+        // Neri (Riga 0-2 e un pedone in riga 4)
+        boardState[0][0] = 'bB'; boardState[0][3] = 'bR'; boardState[0][7] = 'bR';
+        boardState[1][0] = 'bK'; boardState[1][5] = 'bP'; boardState[1][7] = 'bP';
+        boardState[2][0] = 'bP'; boardState[2][3] = 'bQ'; boardState[2][5] = 'bN'; boardState[2][6] = 'bP';
+        boardState[3][1] = 'bP'; boardState[3][2] = 'bP';
+        boardState[4][3] = 'bP';
+
+        // Bianchi (Riga 3-7)
+        boardState[3][0] = 'wN'; boardState[3][3] = 'wP';
+        boardState[4][5] = 'wQ';
+        boardState[5][0] = 'wP'; boardState[5][5] = 'wP'; boardState[5][6] = 'wP'; boardState[5][7] = 'wB';
+        boardState[6][1] = 'wP'; boardState[6][2] = 'wP'; boardState[6][7] = 'wP';
+        boardState[7][1] = 'wK'; boardState[7][3] = 'wR'; boardState[7][4] = 'wR';
 
         function renderBoard() {
             let html = '';
@@ -135,71 +159,35 @@
                     let isSelected = (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) ? 'selected' : '';
                     let piece = boardState[r][c];
                     
-                    html += `<div class="square ${colorClass} ${isSelected}" onclick="handleClick(${r},${c})">${piece}</div>`;
+                    let bgStyle = piece ? `style="background-image: url('${pieceImages[piece]}');"` : '';
+                    
+                    html += `<div class="square ${colorClass} ${isSelected}" ${bgStyle} onclick="handleClick(${r},${c})"></div>`;
                 }
             }
             boardElement.innerHTML = html;
         }
 
         function handleClick(r, c) {
+            if (isWaiting) return; // Disabilita click durante l'animazione del computer
+
             if (!selectedSquare) {
                 // Seleziona solo se è un pezzo bianco
-                if (['♖', '♕', '♘', '♙', '♔'].includes(boardState[r][c])) {
+                if (boardState[r][c] && boardState[r][c].startsWith('w')) {
                     selectedSquare = {r, c};
                     renderBoard();
                 }
             } else {
                 let fr = selectedSquare.r;
                 let fc = selectedSquare.c;
-                checkMove(fr, fc, r, c);
-                selectedSquare = null;
+                
+                // Deseleziona cliccando sullo stesso pezzo
+                if (fr === r && fc === c) {
+                    selectedSquare = null;
+                } else {
+                    checkMove(fr, fc, r, c);
+                    selectedSquare = null;
+                }
                 renderBoard();
-            }
-        }
-
-        function checkMove(fr, fc, tr, tc) {
-            const instr = document.getElementById('instruction');
-
-            // Mossa 1: 24. Txd4 (Torre d1 in d4)
-            if (currentStep === 0 && fr===7 && fc===3 && tr===4 && tc===3) {
-                movePiece(fr, fc, tr, tc);
-                instr.innerText = "Il Nero risponde: 24... cxd4. Trova la 25ª!";
-                setTimeout(() => {
-                    boardState[4][3] = '♟'; // Il pedone nero mangia
-                    boardState[3][2] = '';
-                    currentStep++;
-                    renderBoard();
-                }, 800);
-            } 
-            // Mossa 2: 25. Te7+ (Torre e1 in e7)
-            else if (currentStep === 1 && fr===7 && fc===4 && tr===1 && tc===4) {
-                movePiece(fr, fc, tr, tc);
-                instr.innerText = "Il Nero fugge: 25... Rb6. Manca poco, trova la 26ª!";
-                setTimeout(() => {
-                    boardState[2][1] = '♚'; // Il Re nero si sposta in b6
-                    boardState[0][1] = '';
-                    currentStep++;
-                    renderBoard();
-                }, 800);
-            }
-            // Mossa 3: 26. Dxd4+ (Regina d3 in d4)
-            else if (currentStep === 2 && fr===5 && fc===3 && tr===4 && tc===3) {
-                movePiece(fr, fc, tr, tc);
-                instr.innerText = "Il Re è disperato: 26... Rxa5. Il colpo di grazia?";
-                setTimeout(() => {
-                    boardState[3][0] = '♚'; // Il Re nero mangia il cavallo in a5
-                    boardState[2][1] = '';
-                    currentStep++;
-                    renderBoard();
-                }, 800);
-            }
-            // Mossa 4: 27. b4+ (Pedone b3 in b4)
-            else if (currentStep === 3 && fr===5 && fc===1 && tr===4 && tc===1) {
-                movePiece(fr, fc, tr, tc);
-                instr.innerText = "Scacco! Hai replicato la magia.";
-                currentStep++;
-                renderBoard();
-                setTimeout(triggerWin, 1000);
             }
         }
 
@@ -208,13 +196,72 @@
             boardState[fr][fc] = '';
         }
 
+        function checkMove(fr, fc, tr, tc) {
+            const instr = document.getElementById('instruction');
+
+            // 1. 24. Rxd4!! (Torre in d1 cattura pedone d4)
+            if (currentStep === 0 && fr===7 && fc===3 && tr===4 && tc===3) {
+                movePiece(fr, fc, tr, tc);
+                isWaiting = true;
+                instr.innerText = "Ottimo! Il Nero risponde 24... cxd4.";
+                setTimeout(() => {
+                    boardState[4][3] = 'bP'; // Pedone c5 cattura d4
+                    boardState[3][2] = '';
+                    currentStep++;
+                    isWaiting = false;
+                    instr.innerText = "Tocca a te: trova la mossa 25!";
+                    renderBoard();
+                }, 1200);
+            } 
+            // 2. 25. Re7+ (Torre in e1 muove in e7)
+            else if (currentStep === 1 && fr===7 && fc===4 && tr===1 && tc===4) {
+                movePiece(fr, fc, tr, tc);
+                isWaiting = true;
+                instr.innerText = "Spettacolo! Il Nero fugge: 25... Kb6.";
+                setTimeout(() => {
+                    boardState[2][1] = 'bK'; // Re a7 si sposta in b6
+                    boardState[1][0] = '';
+                    currentStep++;
+                    isWaiting = false;
+                    instr.innerText = "Qual è la 26ª mossa?";
+                    renderBoard();
+                }, 1200);
+            }
+            // 3. 26. Qxd4+ (Regina f4 cattura pedone d4)
+            else if (currentStep === 2 && fr===4 && fc===5 && tr===4 && tc===3) {
+                movePiece(fr, fc, tr, tc);
+                isWaiting = true;
+                instr.innerText = "Geniale. 26... Kxa5. Il Re è vulnerabile!";
+                setTimeout(() => {
+                    boardState[3][0] = 'bK'; // Re b6 cattura Cavallo a5
+                    boardState[2][1] = '';
+                    currentStep++;
+                    isWaiting = false;
+                    instr.innerText = "Trova il colpo di grazia (27ª)!";
+                    renderBoard();
+                }, 1200);
+            }
+            // 4. 27. b4+ (Pedone b2 avanza in b4)
+            else if (currentStep === 3 && fr===6 && fc===1 && tr===4 && tc===1) {
+                movePiece(fr, fc, tr, tc);
+                instr.style.color = "#27ae60";
+                instr.innerText = "SCACCO! Hai innescato la sequenza letale.";
+                currentStep++;
+                renderBoard();
+                setTimeout(triggerWin, 2000);
+            } 
+            else {
+                instr.innerText = "Mossa non corretta... riprova! L'immortale non aspetta.";
+            }
+        }
+
         function triggerWin() {
             document.getElementById('game-section').style.display = 'none';
             document.getElementById('success-section').style.display = 'block';
             
             const audio = document.getElementById('party-music');
             audio.volume = 0.5;
-            audio.play().catch(e => console.log("Autoplay in attesa."));
+            audio.play().catch(e => console.log("L'utente ha già interagito, l'audio partirà in automatico."));
         }
 
         function showPhoto() {
@@ -222,7 +269,7 @@
             document.getElementById('photo-section').style.display = 'block';
         }
 
-        // Avvia la scacchiera iniziale
+        // Avvio iniziale
         renderBoard();
     </script>
 </body>
